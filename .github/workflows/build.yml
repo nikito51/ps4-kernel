@@ -7,7 +7,7 @@ jobs:
       - name: Instalar dependencias
         run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole
       - name: Baixar codigo-fonte Strawberry
-        run: git clone --depth=1 https://gitlab.com ps4-linux
+        run: git clone --depth=1 "https://gitlab.com""/rmuxnet/linux.git" ps4-linux
       - name: Configurar kernel para Sober
         working-directory: ps4-linux
         run: |
@@ -26,5 +26,4 @@ jobs:
         with:
           name: bzImage-sober
           path: ps4-linux/arch/x86/boot/bzImage
-
-        
+          
