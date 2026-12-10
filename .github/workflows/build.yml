@@ -18,6 +18,8 @@ jobs:
           ./scripts/config --set-str CONFIG_EXTRA_FIRMWARE_DIR ""
           ./scripts/config --disable CONFIG_SYSTEM_TRUSTED_KEYS
           ./scripts/config --disable CONFIG_SYSTEM_REVOCATION_KEYS
+          ./scripts/config --disable CONFIG_LTO_CLANG_FULL
+          ./scripts/config --enable CONFIG_LTO_CLANG_THIN
           ./scripts/config --enable CONFIG_DMIID
           ./scripts/config --enable CONFIG_DMI_SYSFS
           ./scripts/config --enable CONFIG_FW_CFG_SYSFS
