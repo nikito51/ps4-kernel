@@ -4,30 +4,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Baixar repositorio com bzImage base
+        uses: actions/checkout@v4
       - name: Instalar dependencias
-        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole clang lld llvm
+        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole clang lld llvm lz4 xz-utils
       - name: Baixar codigo-fonte Strawberry
         run: git clone --depth=1 "https://gitlab.com""/rmuxnet/linux.git" ps4-linux
-      - name: Configurar kernel PS4 para Sober
+      - name: Extrair config exato do bzImage oficial e ativar Sober
         working-directory: ps4-linux
         run: |
-          echo "=== Arquivos de config candidatos ==="
-          find . -maxdepth 4 -type f -not -path "./.git/*" -not -name "Kconfig*" -not -name "*.c" -not -name "*.h" -not -name ".kunitconfig" | grep -iE "config|strawberry|ps4|belize|slopmax|general"
-          CFG=$(find . -maxdepth 4 -type f -not -path "./.git/*" -not -name "Kconfig*" -not -name "*.c" -not -name "*.h" -not -name ".kunitconfig" | grep -iE "strawberry|ps4|belize|slopmax|general" | head -n 1)
-          if [ -z "$CFG" ]; then CFG=$(find arch/x86/configs -type f | grep -viE "i386|tiny|xen" | head -n 1); fi
-          echo "Usando config: $CFG"
-          cp "$CFG" .config
+          ./scripts/extract-ikconfig ../bzImage > .config
           ./scripts/config --enable CONFIG_DMIID
           ./scripts/config --enable CONFIG_DMI_SYSFS
           ./scripts/config --enable CONFIG_FW_CFG_SYSFS
           ./scripts/config --enable CONFIG_PSI
-          ./scripts/config --enable CONFIG_DRM_AMDGPU
-          ./scripts/config --enable CONFIG_DRM_AMDGPU_CIK
-          ./scripts/config --enable CONFIG_DRM_AMDGPU_SI
-          ./scripts/config --disable CONFIG_DRM_I915
-          ./scripts/config --disable CONFIG_DRM_NOUVEAU
           make olddefconfig
-      - name: Compilar bzImage
+      - name: Compilar bzImage completo
         working-directory: ps4-linux
         run: make -j$(nproc) bzImage
       - name: Disponibilizar bzImage
