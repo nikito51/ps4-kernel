@@ -5,18 +5,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Instalar dependencias
-        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole
+        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole clang lld llvm
       - name: Baixar codigo-fonte Strawberry
         run: git clone --depth=1 "https://gitlab.com""/rmuxnet/linux.git" ps4-linux
-      - name: Configurar kernel para Sober
+      - name: Configurar kernel PS4 para Sober
         working-directory: ps4-linux
         run: |
-          CFG=$(find . -maxdepth 4 -iname "*ps4*config*" -o -iname "*strawberry*config*" | head -n 1)
-          if [ -n "$CFG" ]; then cp "$CFG" .config; else make defconfig; fi
+          find . -maxdepth 4 -iname "*config*" -not -path "./.git/*"
+          CFG=$(find . -maxdepth 4 \( -iname "*belize*" -o -iname "*slopmax*" -o -iname "*general*" -o -iname "*ps4*" \) -type f | grep -i config | head -n 1)
+          if [ -z "$CFG" ]; then CFG=$(find strawberry arch/x86/configs -type f 2>/dev/null | grep -viE "x86_64_defconfig|i386_defconfig|tinyconfig|xen" | head -n 1); fi
+          echo "Usando config: $CFG"
+          cp "$CFG" .config
           ./scripts/config --enable CONFIG_DMIID
           ./scripts/config --enable CONFIG_DMI_SYSFS
           ./scripts/config --enable CONFIG_FW_CFG_SYSFS
           ./scripts/config --enable CONFIG_PSI
+          ./scripts/config --disable CONFIG_DRM_I915
+          ./scripts/config --disable CONFIG_DRM_NOUVEAU
           make olddefconfig
       - name: Compilar bzImage
         working-directory: ps4-linux
@@ -26,4 +31,5 @@ jobs:
         with:
           name: bzImage-sober
           path: ps4-linux/arch/x86/boot/bzImage
+
           
