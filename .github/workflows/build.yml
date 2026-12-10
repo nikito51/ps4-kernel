@@ -11,15 +11,19 @@ jobs:
       - name: Configurar kernel PS4 para Sober
         working-directory: ps4-linux
         run: |
-          find . -maxdepth 4 -iname "*config*" -not -path "./.git/*"
-          CFG=$(find . -maxdepth 4 \( -iname "*belize*" -o -iname "*slopmax*" -o -iname "*general*" -o -iname "*ps4*" \) -type f | grep -i config | head -n 1)
-          if [ -z "$CFG" ]; then CFG=$(find strawberry arch/x86/configs -type f 2>/dev/null | grep -viE "x86_64_defconfig|i386_defconfig|tinyconfig|xen" | head -n 1); fi
+          echo "=== Arquivos de config candidatos ==="
+          find . -maxdepth 4 -type f -not -path "./.git/*" -not -name "Kconfig*" -not -name "*.c" -not -name "*.h" -not -name ".kunitconfig" | grep -iE "config|strawberry|ps4|belize|slopmax|general"
+          CFG=$(find . -maxdepth 4 -type f -not -path "./.git/*" -not -name "Kconfig*" -not -name "*.c" -not -name "*.h" -not -name ".kunitconfig" | grep -iE "strawberry|ps4|belize|slopmax|general" | head -n 1)
+          if [ -z "$CFG" ]; then CFG=$(find arch/x86/configs -type f | grep -viE "i386|tiny|xen" | head -n 1); fi
           echo "Usando config: $CFG"
           cp "$CFG" .config
           ./scripts/config --enable CONFIG_DMIID
           ./scripts/config --enable CONFIG_DMI_SYSFS
           ./scripts/config --enable CONFIG_FW_CFG_SYSFS
           ./scripts/config --enable CONFIG_PSI
+          ./scripts/config --enable CONFIG_DRM_AMDGPU
+          ./scripts/config --enable CONFIG_DRM_AMDGPU_CIK
+          ./scripts/config --enable CONFIG_DRM_AMDGPU_SI
           ./scripts/config --disable CONFIG_DRM_I915
           ./scripts/config --disable CONFIG_DRM_NOUVEAU
           make olddefconfig
@@ -31,5 +35,4 @@ jobs:
         with:
           name: bzImage-sober
           path: ps4-linux/arch/x86/boot/bzImage
-
           
