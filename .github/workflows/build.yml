@@ -7,13 +7,17 @@ jobs:
       - name: Baixar repositorio com bzImage base
         uses: actions/checkout@v4
       - name: Instalar dependencias
-        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole clang lld llvm lz4 xz-utils
+        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole clang lld llvm lz4 xz-utils linux-firmware
       - name: Baixar codigo-fonte Strawberry
         run: git clone --depth=1 "https://gitlab.com""/rmuxnet/linux.git" ps4-linux
       - name: Extrair config exato do bzImage oficial e ativar Sober
         working-directory: ps4-linux
         run: |
           ./scripts/extract-ikconfig ../bzImage > .config
+          ./scripts/config --set-str CONFIG_EXTRA_FIRMWARE ""
+          ./scripts/config --set-str CONFIG_EXTRA_FIRMWARE_DIR ""
+          ./scripts/config --disable CONFIG_SYSTEM_TRUSTED_KEYS
+          ./scripts/config --disable CONFIG_SYSTEM_REVOCATION_KEYS
           ./scripts/config --enable CONFIG_DMIID
           ./scripts/config --enable CONFIG_DMI_SYSFS
           ./scripts/config --enable CONFIG_FW_CFG_SYSFS
@@ -21,10 +25,9 @@ jobs:
           make olddefconfig
       - name: Compilar bzImage completo
         working-directory: ps4-linux
-        run: make -j$(nproc) bzImage
+        run: make -j$(nproc) bzImage || make -j1 bzImage
       - name: Disponibilizar bzImage
         uses: actions/upload-artifact@v4
         with:
           name: bzImage-sober
           path: ps4-linux/arch/x86/boot/bzImage
-          
