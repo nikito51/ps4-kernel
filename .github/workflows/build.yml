@@ -1,0 +1,28 @@
+name: Build PS4 Strawberry Kernel
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar dependencias
+        run: sudo apt-get update && sudo apt-get install -y build-essential bc bison flex libssl-dev libelf-dev git zstd cpio pahole
+      - name: Baixar codigo-fonte Strawberry
+        run: git clone --depth=1 https://gitlab.com ps4-linux
+      - name: Configurar kernel para Sober
+        working-directory: ps4-linux
+        run: |
+          CFG=$(find . -maxdepth 4 -iname "*ps4*config*" -o -iname "*strawberry*config*" | head -n 1)
+          if [ -n "$CFG" ]; then cp "$CFG" .config; else make defconfig; fi
+          ./scripts/config --enable CONFIG_DMIID
+          ./scripts/config --enable CONFIG_DMI_SYSFS
+          ./scripts/config --enable CONFIG_FW_CFG_SYSFS
+          ./scripts/config --enable CONFIG_PSI
+          make olddefconfig
+      - name: Compilar bzImage
+        working-directory: ps4-linux
+        run: make -j$(nproc) bzImage
+      - name: Disponibilizar bzImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: bzImage-sober
+          path: ps4-linux/arch/x86/boot/bzImage
